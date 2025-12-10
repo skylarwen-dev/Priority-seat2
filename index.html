@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>你的優先席規則從哪裡來？翻牌小遊戲</title>
+
+    <!-- Bootstrap 4.6 CDN -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/jquery@3.5.1/dist/jquery.slim.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <style>
+        body {
+            background-color: #f5f7fb;
+            font-family: "Noto Sans TC", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        }
+
+        .page-wrap {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+        }
+
+        .game-card {
+            border-radius: 1rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+            border: none;
+        }
+
+        .section-badge {
+            font-size: 0.8rem;
+            letter-spacing: 0.08em;
+        }
+
+        /* 翻牌效果 */
+        .flip-card {
+            perspective: 1000px;
+            cursor: pointer;
+        }
+
+        .flip-inner {
+            position: relative;
+            width: 100%;
+            height: 150px;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+
+        .flip-card.flipped .flip-inner {
+            transform: rotateY(180deg);
+        }
+
+        .flip-front,
+        .flip-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 0.8rem;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.05);
+            padding: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        .flip-front {
+            background: white;
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .flip-front span {
+            display: block;
+        }
+
+        .flip-front small {
+            display: block;
+            font-size: 0.75rem;
+            color: #888;
+            margin-top: 0.25rem;
+        }
+
+        .flip-back {
+            background: linear-gradient(135deg, #ff9b73, #ff7bbd);
+            color: white;
+            transform: rotateY(180deg);
+            flex-direction: column;
+        }
+
+        .flip-back .badge {
+            opacity: 0.9;
+        }
+
+        .flip-back p {
+            margin-bottom: 0;
+            font-size: 0.95rem;
+        }
+
+        .flip-card.matched .flip-front,
+        .flip-card.matched .flip-back {
+            box-shadow: 0 0 0 2px #28a745;
+        }
+
+        .status-text {
+            min-height: 2.2rem;
+        }
+
+        @media (max-width: 575.98px) {
+            .flip-inner {
+                height: 130px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container page-wrap">
+        <div class="row justify-content-center w-100">
+            <div class="col-lg-9 col-xl-8">
+                <div class="card game-card">
+                    <div class="card-body p-4 p-md-5">
+                        <!-- 標題區 -->
+                        <div class="mb-4">
+                            <span class="badge badge-danger section-badge mb-2">
+                                INFORMATION SOURCE · 規則從哪裡來
+                            </span>
+                            <h2 class="mb-2">你的優先席規則從哪裡來？</h2>
+                            <p class="text-muted mb-1">
+                                當你決定「要不要坐優先席」「要不要讓座」時，腦中浮現的那套規則，
+                                其實不是突然冒出來的，而是被不同的資訊來源慢慢塑造出來。
+                            </p>
+                            <p class="text-muted mb-0">
+                                透過翻牌配對，把 <strong>「資訊來源」</strong> 和 <strong>「依賴模式」</strong> 組成一對，
+                                看看你平常比較習慣依賴哪一種。
+                            </p>
+                        </div>
+
+                        <!-- 規則說明 -->
+                        <div class="alert alert-warning py-2 px-3 mb-4">
+                            <strong>玩法說明：</strong>
+                            點兩張牌翻開，找出「資訊來源」（家庭 / 官方公告 / 網路輿論 / 個人經驗）
+                            與「依賴模式」（依賴傳統 / 制度 / 多元 / 個人）的正確配對。一共四組。
+                        </div>
+
+                        <!-- 狀態列與按鈕 -->
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <div id="status" class="status-text text-primary">
+                                點擊任兩張牌，開始探索你的優先席規則從哪裡來。
+                            </div>
+                            <button id="resetBtn" class="btn btn-outline-secondary btn-sm">
+                                重新洗牌
+                            </button>
+                        </div>
+
+                        <!-- 遊戲區 -->
+                        <div id="gameRow" class="row">
+                            <!-- 卡片由 JavaScript 動態產生 -->
+                        </div>
+
+                        <!-- 底部反思 -->
+                        <hr class="mt-4">
+                        <p class="mb-1 text-muted" style="font-size:0.9rem;">
+                            小結論：當你主要依賴的資訊來源不同，
+                            你對「誰該坐優先席」「什麼情況需要讓座」的判斷，也會跟著不一樣。
+                        </p>
+                        <p class="mb-0 text-muted" style="font-size:0.9rem;">
+                            如果你願意，可以問自己一個問題：<br>
+                            <strong>「我現在的優先席規則，是我真的想要的價值選擇，還是某個來源一路教我這樣想？」</strong>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 遊戲卡片資料：一組 pair 有兩張（資訊來源 + 依賴模式）
+        const cardsData = [
+            {
+                id: "family-source",
+                pair: "family",
+                front: "資訊來源",
+                tag: "家庭",
+                back: "家庭：爸媽、長輩從小怎麼說，你就怎麼記在心裡。"
+            },
+            {
+                id: "family-mode",
+                pair: "family",
+                front: "依賴模式",
+                tag: "依賴傳統",
+                back: "依賴傳統：因為「一直以來都是這樣」，所以你會照著做。"
+            },
+            {
+                id: "official-source",
+                pair: "official",
+                front: "資訊來源",
+                tag: "官方公告",
+                back: "官方公告：告示牌、宣導影片、制度規範，是你主要參考的標準。"
+            },
+            {
+                id: "official-mode",
+                pair: "official",
+                front: "依賴模式",
+                tag: "依賴制度",
+                back: "依賴制度：只要符合法規、遵守規定，你就覺得是「對的」。"
+            },
+            {
+                id: "online-source",
+                pair: "online",
+                front: "資訊來源",
+                tag: "網路輿論",
+                back: "網路輿論：新聞留言、Dcard、PTT、社群貼文都會影響你的感覺。"
+            },
+            {
+                id: "online-mode",
+                pair: "online",
+                front: "依賴模式",
+                tag: "依賴多元",
+                back: "依賴多元：你會參考很多不同聲音，再選一個你覺得合理的版本。"
+            },
+            {
+                id: "personal-source",
+                pair: "personal",
+                front: "資訊來源",
+                tag: "個人經驗",
+                back: "個人經驗：你親眼看見、親身經歷過的衝突與互動。"
+            },
+            {
+                id: "personal-mode",
+                pair: "personal",
+                front: "依賴模式",
+                tag: "依賴個人",
+                back: "依賴個人：上次這樣做被罵、那次被稱讚，都會直接影響你的下一步。"
+            }
+        ];
+
+        let chosenCards = [];
+        let lockBoard = false;
+        let matchedPairs = 0;
+
+        const statusEl = document.getElementById('status');
+        const gameRow = document.getElementById('gameRow');
+        const resetBtn = document.getElementById('resetBtn');
+
+        function setStatus(text, type = "primary") {
+            statusEl.textContent = text;
+            statusEl.className = "status-text";
+            statusEl.classList.add("text-" + type);
+        }
+
+        function createCardElement(card) {
+            const col = document.createElement('div');
+            col.className = 'col-6 col-md-3 mb-4';
+
+            col.innerHTML = `
+                <div class="flip-card" data-id="${card.id}" data-pair="${card.pair}">
+                    <div class="flip-inner">
+                        <div class="flip-front">
+                            <div>
+                                <span>${card.front}</span>
+                                <small>點我翻牌</small>
+                            </div>
+                        </div>
+                        <div class="flip-back">
+                            <span class="badge badge-light mb-2">${card.tag}</span>
+                            <p>${card.back}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            const flipCard = col.querySelector('.flip-card');
+            flipCard.addEventListener('click', onCardClick);
+            return col;
+        }
+
+        function shuffle(array) {
+            return array
+                .map(item => ({ item, sort: Math.random() }))
+                .sort((a, b) => a.sort - b.sort)
+                .map(({ item }) => item);
+        }
+
+        function initGame() {
+            gameRow.innerHTML = "";
+            chosenCards = [];
+            lockBoard = false;
+            matchedPairs = 0;
+            setStatus("點擊任兩張牌，找出一組「資訊來源」與「依賴模式」。", "primary");
+
+            const shuffled = shuffle(cardsData);
+            shuffled.forEach(card => {
+                const cardEl = createCardElement(card);
+                gameRow.appendChild(cardEl);
+            });
+        }
+
+        function pairMessage(pair) {
+            switch (pair) {
+                case "family":
+                    return "你配對到「家庭 × 依賴傳統」：很多時候，我們只是延續長輩教給我們的規則。";
+                case "official":
+                    return "你配對到「官方公告 × 依賴制度」：告示牌和制度，成為你判斷對錯的基準。";
+                case "online":
+                    return "你配對到「網路輿論 × 依賴多元」：在眾多聲音中挑一個，你覺得最合理的立場。";
+                case "personal":
+                    return "你配對到「個人經驗 × 依賴個人」：那些尷尬或被讚賞的瞬間，變成你的專屬規則。";
+                default:
+                    return "配對成功！";
+            }
+        }
+
+        function onCardClick(e) {
+            const card = e.currentTarget;
+
+            if (lockBoard) return;
+            if (card.classList.contains('flipped') || card.classList.contains('matched')) return;
+
+            card.classList.add('flipped');
+            chosenCards.push(card);
+
+            if (chosenCards.length === 1) {
+                setStatus("再翻一張，看看這組規則的另一半是什麼。", "primary");
+            }
+
+            if (chosenCards.length === 2) {
+                checkMatch();
+            }
+        }
+
+        function checkMatch() {
+            lockBoard = true;
+            const [card1, card2] = chosenCards;
+            const pair1 = card1.getAttribute('data-pair');
+            const pair2 = card2.getAttribute('data-pair');
+
+            if (pair1 === pair2 && card1 !== card2) {
+                // 配對成功
+                card1.classList.add('matched');
+                card2.classList.add('matched');
+                matchedPairs++;
+
+                setStatus(pairMessage(pair1), "success");
+
+                chosenCards = [];
+                lockBoard = false;
+
+                if (matchedPairs === 4) {
+                    setStatus(
+                        "全部配對完成！不同資訊來源，塑造出不同的優先席行為判斷。",
+                        "success"
+                    );
+                }
+            } else {
+                // 配對失敗
+                setStatus("這兩張不是同一組規則來源，再觀察一下內容吧。", "danger");
+                setTimeout(() => {
+                    card1.classList.remove('flipped');
+                    card2.classList.remove('flipped');
+                    chosenCards = [];
+                    lockBoard = false;
+                    setStatus("再試一次，想想你平常最依賴的是哪一種。", "primary");
+                }, 900);
+            }
+        }
+
+        resetBtn.addEventListener('click', initGame);
+
+        // 初始化遊戲
+        initGame();
+    </script>
+</body>
+
+</html>
